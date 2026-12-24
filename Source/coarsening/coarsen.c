@@ -577,6 +577,9 @@ static inline VSPINT abs_diff(VSPINT a, VSPINT b)
     return (a > b) ? a - b : b - a ;
 }
 
+// Filled by Singletons_Solution. See VSPQP.h
+singleton_stats G_Singleton_Stats ;
+
 // Let N0 be the number of vertices at the finest level, and u0 the upper bound
 // on the size of a shore at the finest level. Assume u0 >= N0/2.
 // Given a problem where the cost of singletons is at least N0-u0, find a
@@ -703,6 +706,22 @@ VSPINT *Singletons_Solution(Problem *P, VSPINT N0, VSPINT u0, VSPINT *nSing)
     }
 
     success = (sol_cost >= lo && sol_cost <= u0) ;
+
+    // Record this try. A level with no edges always gets here, since all of its
+    // vertices are singletons
+    G_Singleton_Stats.tries++ ;
+    if(success) G_Singleton_Stats.success = 1 ;
+    if(P->graph->nz == 0)
+    {
+        G_Singleton_Stats.no_edges = 1 ;
+        G_Singleton_Stats.no_edges_success =
+            MAX(G_Singleton_Stats.no_edges_success, (int) success) ;
+
+        // The vertices of a level with no edges are the connected components
+        // of the finest graph, so max_cost is the same in every branch
+        G_Singleton_Stats.max_cost        = P->graph->max_vtx_cost ;
+        G_Singleton_Stats.max_cost_over_u = (P->graph->max_vtx_cost > u0) ;
+    }
 
     // Cleanup
     free(heap) ;

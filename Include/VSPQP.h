@@ -231,6 +231,25 @@ typedef struct
     VSPINT   *y ;
 } solve_result ;
 
+// What the singleton solution did during the last solve (singletons branch).
+// VSP_Solve and VSP_Solve_2 reset it at the start of each solve. With branched
+// coarsening it covers the shared levels and every branch that was run.
+typedef struct
+{
+    int tries ;            // times it was triggered: a coarse level had
+                           // singletons of total cost >= N0 - u0 (about 0.4 N)
+    int success ;          // 1 if a try found an empty separator, else 0
+    int no_edges ;         // 1 if some level had no edges, else 0
+    int no_edges_success ; // 1 if it succeeded at a level with no edges, 0 if
+                           // it failed at all of them, -1 if it never ran at one
+    VSPINT max_cost ;      // cost of the heaviest vertex at a level with no
+                           // edges, i.e. the size of the largest connected
+                           // component. -1 if no_edges_success is -1
+    int max_cost_over_u ;  // 1 if max_cost > u0, else 0. -1 if max_cost is -1
+} singleton_stats ;
+
+extern singleton_stats G_Singleton_Stats ;
+
 
 
 

@@ -526,6 +526,10 @@ solve_result *VSP_Solve_With
 {
     SET_FUNCTION_COUNTER ;
     G_Current_Problem_Name = name ;
+    G_Singleton_Stats = (singleton_stats)
+    {
+        .no_edges_success = -1, .max_cost = -1, .max_cost_over_u = -1
+    } ;
 
 
     /*--------------------------------------------------------------------*/
@@ -537,6 +541,7 @@ solve_result *VSP_Solve_With
     // Short-circuit if input problem has no edges
     if(Ap_input[n_input] == 0)
     {
+        G_Singleton_Stats.no_edges = 1 ;
         return Solve_Null_Graph (n_input, n_input * options->u_ratio_finest) ;
     }
 
@@ -571,6 +576,7 @@ solve_result *VSP_Solve_With
 
     if(Ap[n] == 0)
     {
+        G_Singleton_Stats.no_edges = 1 ;
         solve_result *result = malloc(sizeof(*result)) ;
         result->x = calloc(n_input, sizeof(VSPINT)) ;
         result->y = calloc(n_input, sizeof(VSPINT)) ;

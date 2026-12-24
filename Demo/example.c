@@ -376,6 +376,68 @@ VSPINT Prepend
 
 /******************************************************************************/
 
+// Write the columns id,n,edges,sep,imb,time, without a newline
+static void Print_Result_Columns
+(
+    FILE           *file,
+    char           *graph_name,
+    solution_stats *solStats
+)
+{
+    char cpy_graph_name[MAX_PROBLEM_ABSOLUTE_PATH_LEN] ;
+    strcpy(cpy_graph_name, graph_name) ;
+    cleanupGraphName(cpy_graph_name) ;
+
+    fprintf(file, "%s,", cpy_graph_name) ;
+    fprintf(file, "%lld,", (long long) solStats->num_nodes_total) ;
+    fprintf(file, "%lld,", (long long) solStats->num_edges_total) ;
+    fprintf(file, "%lld,", (long long) solStats->num_nodes_sep) ;
+    fprintf(file, "%lld,", (long long) labs((long long) solStats->num_nodes_x - (long long) solStats->num_nodes_y)) ;
+    fprintf(file, "%.6f", solStats->time) ;
+}
+
+// Write one row of output/singletons.csv: the columns of results.csv, then what
+// the singleton solution did in the solve that just finished:
+//   sing_tries        times it was triggered (0 = never)
+//   sing_success      1 if it found an empty separator, else 0
+//   no_edges          1 if some level had no edges, else 0
+//   no_edges_success  1 or 0: did it succeed at a level with no edges. Blank if
+//                     no level had no edges, or if only the finest graph had
+//                     none, which is solved directly
+//   max_cost          cost of the heaviest vertex at a level with no edges, i.e.
+//                     the size of the largest connected component (hubs removed)
+//   max_cost_over_u   1 if max_cost > u, else 0. These two are blank whenever
+//                     no_edges_success is
+static void Write_Singletons(char *graph_name, solution_stats *solStats)
+{
+    static bool first_time = true ;
+    FILE *file = fopen("output/singletons.csv", first_time ? "w" : "a") ;
+    if(file == NULL)
+    {
+        printf("\nError: Could not open output/singletons.csv\n") ;
+        return ;
+    }
+    if(first_time)
+    {
+        fprintf(file, "id,n,edges,sep,imb,time,"
+                      "sing_tries,sing_success,no_edges,no_edges_success,"
+                      "max_cost,max_cost_over_u\n") ;
+        first_time = false ;
+    }
+
+    singleton_stats *s = &G_Singleton_Stats ;
+    Print_Result_Columns(file, graph_name, solStats) ;
+    fprintf(file, ",%d,%d,%d,", s->tries, s->success, s->no_edges) ;
+    if(s->no_edges_success >= 0)
+    {
+        fprintf(file, "%d,%lld,%d", s->no_edges_success,
+                (long long) s->max_cost, s->max_cost_over_u) ;
+    }
+    else fprintf(file, ",,") ;
+    fprintf(file, "\n") ;
+    fclose(file) ;
+}
+
 void Write_Results
 (
     char           *graph_name,
@@ -385,10 +447,6 @@ void Write_Results
 {
     static long long unsigned count = 0 ;
     count++ ;
-
-    char cpy_graph_name[MAX_PROBLEM_ABSOLUTE_PATH_LEN] ;
-    strcpy(cpy_graph_name, graph_name) ;
-    cleanupGraphName(cpy_graph_name) ;
 
     FILE *file ;
     if(count == 1)
@@ -403,12 +461,8 @@ void Write_Results
     }
 
     /* Write data */
-    fprintf(file, "%s,", cpy_graph_name) ;
-    fprintf(file, "%lld,", (long long) solStats->num_nodes_total) ;
-    fprintf(file, "%lld,", (long long) solStats->num_edges_total) ;
-    fprintf(file, "%lld,", (long long) solStats->num_nodes_sep) ;
-    fprintf(file, "%lld,", (long long) labs((long long) solStats->num_nodes_x - (long long) solStats->num_nodes_y)) ;
-    fprintf(file, "%.6f\n", solStats->time) ;
+    Print_Result_Columns(file, graph_name, solStats) ;
+    fprintf(file, "\n") ;
 
     fclose(file) ;
     return ;
@@ -554,6 +608,9 @@ int main(int argc, char** argv)
 
         // Write to output/results.csv
         Write_Results(name_problem, sltn_stats, options) ;
+
+        // Write to output/singletons.csv
+        Write_Singletons(name_problem, sltn_stats) ;
 
         // Free memory
         free(Ai) ;
