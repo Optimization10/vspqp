@@ -289,6 +289,9 @@ int vs
             frexp((double) n, &n2) ;
             /* max # orthogonal basis vectors */
             nOmax = Parm->basis_factor*(n2-1) ;
+            /* the basis can't have more than n vectors, and the work arrays
+               b and Com.wi have size n */
+            if ( nOmax > n ) nOmax = n ;
             /* actual number nO of basis vector <= nOmax */
             V = (VSFLOAT *) vs_Lmalloc (&status, (nOmax+1)*(int64_t) n,
                                          sizeof (VSFLOAT)) ;
