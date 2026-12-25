@@ -525,6 +525,7 @@ void set_default_options(Options *options)
     // Bisection ngp options
     /* ====================================================================== */
     options->bisection_ngp = 3 ;
+    options->bisection_basis_factor = 4 ;
 
     /* ====================================================================== */
     // FM subspace options
@@ -662,6 +663,7 @@ void Print_Options(const Options *opts, const char *path)
     fprintf(f, "VS startup\n") ;
     fprintf(f, "  initial_projection             = %s\n",   (opts->initial_project) ? "yes" : "no") ;
     fprintf(f, "  bisection_ngp                  = %i\n",   opts->bisection_ngp) ;
+    fprintf(f, "  bisection_basis_factor         = %f\n",   opts->bisection_basis_factor) ;
 
     /* FM subspace gradient projection */
     fprintf(f, "FM Subspace\n") ;
