@@ -481,12 +481,16 @@ int main(int argc, char** argv)
     options->initial_project = FALSE ;
     // options->initial_project = TRUE ;
     options->try_both_covers = FALSE ;
-    options->bisection_ngp = 3 ;
+    // options->bisection_ngp = 3 ;
+    options->bisection_ngp = 30 ;
 
     /* FM METIS*/
     options->FM_Limit = 320 ;
     options->FM_sides = FM_TWO_THEN_ONE_SIDED ;  // or FM_TWO_SIDED, FM_ONE_SIDED
     // options->FM_sides = FM_TWO_SIDED ;  // or FM_TWO_SIDED, FM_ONE_SIDED
+
+    /* Max flow refinement */
+    // options->max_flow_repair = TRUE ;  // repair infeasible cuts (Hager)
 
     /* Gradient Projection on the Full VSP */
     options->vsp_grad_proj = FALSE ;

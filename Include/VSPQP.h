@@ -96,6 +96,15 @@ typedef struct Options_struct
     VSPINT        FM_Limit ;
     FM_sides_type FM_sides ;
 
+    /* ====================================================================== */
+    // Max flow refinement
+    /* ====================================================================== */
+    // The min cut can be infeasible: one shore exceeds the upper bound u by
+    // d > 0. If true, and if the cut saves more than d over the current
+    // separator, drop random vertices of that shore into the separator until
+    // it fits (Hager's repair). If false, reject infeasible cuts.
+    bool max_flow_repair ;
+
 
     /* ====================================================================== */
     // Mountain Climbing Options

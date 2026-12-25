@@ -597,9 +597,19 @@ int vs
         vs_copyx (z, X, n) ;
     }
 
+// Ovi
+VSFLOAT *zin  = malloc(n * sizeof(*z)) ;
+VSFLOAT *diff = malloc(n * sizeof(*z)) ;
+VSINT new_points_visited = 0;
+
     /* perform ngp gradient projection steps */
     for (i = 0; i < ngp; i++)
     {
+
+// Ovi
+vs_copyx (zin, z, n) ;
+
+
         /* compute b = -A*z */
         vs_Amult (b, z, Ap, Ai, Ax, n) ;
         /* compute b += A12 ; */
@@ -655,9 +665,21 @@ int vs
 
         /* move projection from X back to z */
         vs_copyx (z, X, n) ;
+
+// Ovi: compute the norm of the difference
+// Break early if no progress
+for(VSINT ii = 0 ; ii < n ; ii++) diff[ii] = z[ii] - zin[ii] ;
+VSFLOAT norm = vs_norm(diff, n) ;
+if(norm > 1E-6) new_points_visited++ ;
+else break ;
     }
     napheap_terminate (&napdata) ;
-    
+
+// Ovi
+free(zin) ;
+free(diff) ;
+// printf("New points visited: %i\n", new_points_visited ) ;
+
     /* Convert a feasible point for (GB) into feasible point on the boundary
        of the feasible set, where z [i] = 0 or 1 for n-1 choices of i in
       [0, n). The objective value for the boundary point <= objective value

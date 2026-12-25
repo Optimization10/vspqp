@@ -1015,10 +1015,75 @@ static void Get_Smallest_Q_Cut
 }
 
 
+// Put vertex w on side `side` of the partition: 0 = X, 1 = Y, 2 = separator
+// (0 in both x and y). For each of x and y whose entry for w changes, update
+// the entry, Az (add or subtract column w of A) and the weight. Like
+// Cover_Refine, this assumes that x and y are binary (no fractional entry), so
+// only int_part needs updating
+// Returns 1 if w moved, 0 if it was already on that side
+static int Move_To_Side
+(
+    VSPINT   w,
+    int      side,
+    State   *X,
+    State   *Y,
+    Problem *problem
+)
+{
+    SET_FUNCTION_COUNTER ;
+    VSP_ASSERT(X->point->ind_frac == EMPTY && Y->point->ind_frac == EMPTY) ;
+    State  *states[2] = {X, Y} ;
+    VSPINT *c         = problem->graph->c ;
+    int     moved     = 0 ;
+    for(int k = 0 ; k < 2 ; k++)
+    {
+        VSPINT *z    = states[k]->point->int_part ;
+        VSPINT  want = (side == k) ;
+        if(z[w] == want) continue ;
+
+        moved = 1 ;
+        z[w]  = want ;
+        Az_pm_col_of_A
+        (states[k]->Az->int_part, w, want ? PLUS : MINUS, problem) ;
+        states[k]->weight += want ? c[w] : -c[w] ;
+    }
+    return moved ;
+}
+
+
+// Hager's repair of an infeasible min cut. X and Y hold the shores of the cut,
+// and the shore L (0 = X, 1 = Y) costs more than u. Move vertices of L, chosen
+// uniformly at random, into the separator until C(L) <= u. A separator stays a
+// separator when vertices of a shore join it, so the result is feasible.
+//
+// Draw vertices of the graph until one is in L. L costs more than u, so it
+// never runs out of vertices, and with unit costs and u >= n/2 this takes fewer
+// than 2 draws per vertex on average
+static void Drop_Random_Into_Separator
+(
+    int      L,
+    State   *X,
+    State   *Y,
+    Problem *problem
+)
+{
+    SET_FUNCTION_COUNTER ;
+    State *shore = (L == 0) ? X : Y ;
+    while(shore->weight > problem->u)
+    {
+        VSPINT w = rand() % problem->graph->n ;
+        if(shore->point->int_part[w]) Move_To_Side(w, 2, X, Y, problem) ;
+    }
+}
+
+
 // Read off the partition P, C, Q of R from the cut Qhat, and apply it if it
 // is feasible and improves the separator. Same rule as in
 // Apply_Flow_Refinement: the partition replaces X, S, Y only if C(S') < C(S),
 // or C(S') = C(S) and its imbalance is smaller.
+// If one shore exceeds u by d > 0 and repair is true, make the partition
+// feasible by dropping random vertices of that shore into the separator, but
+// only if the result is sure to have a smaller separator than S
 // Returns 1 if a vertex moved (X, S, Y changed), 0 if not
 static int Apply_Smallest_Q_Cut
 (
@@ -1030,14 +1095,14 @@ static int Apply_Smallest_Q_Cut
     VSPINT   cost_q, // cost of Y \ R
     State   *X,
     State   *Y,
-    Problem *problem
+    Problem *problem,
+    bool     repair  // repair infeasible cuts (options->max_flow_repair)
 )
 {
     SET_FUNCTION_COUNTER ;
 
-    VSPINT i, k, v, v_in, v_out, w, want ;
-    VSPINT *z ;
-    int     moved = 0 ;
+    VSPINT i, v, v_in, v_out ;
+    int    moved = 0 ;
 
     // ========================================================================
     // Figure out the cost of the shores given the separating partition P, C, Q
@@ -1085,35 +1150,40 @@ static int Apply_Smallest_Q_Cut
     VSPINT original_sep_cost =   problem->graph->total_vtx_cost
                                - X->weight - Y->weight ;
     VSPINT original_imb = ABS_VAL(X->weight - Y->weight) ;
-    int feasible = (Pcost <= problem->u) && (Qcost <= problem->u) ;
+    int Pheavy = (Pcost > problem->u) ;
+    int Qheavy = (Qcost > problem->u) ;
 
-    if(feasible
-       && (    Ccost <  original_sep_cost
-           || (Ccost == original_sep_cost && imb < original_imb)))
+    int apply ;
+    if(!Pheavy && !Qheavy) // feasible
     {
-        // Move each vertex w of R to its new side. P joins X (side 0), Q
-        // joins Y (side 1), C goes to the separator (0 in both x and y).
-        // Vertices outside of R keep their sides. For each of x and y whose
-        // entry for w changes, update the entry, Az (add or subtract column
-        // w of A) and the weight. Like Cover_Refine, this assumes that x and
-        // y are binary (no fractional entry), so only int_part needs updating
-        VSP_ASSERT(X->point->ind_frac == EMPTY && Y->point->ind_frac == EMPTY) ;
-        State *states[2] = {X, Y} ;
+        apply =     Ccost <  original_sep_cost
+                || (Ccost == original_sep_cost && imb < original_imb) ;
+    }
+    else if(repair && !(Pheavy && Qheavy)) // one shore is too heavy
+    {
+        // The repair drops vertices of total cost at least d. The last one can
+        // overshoot d by at most gamma - 1, so this ensures C(S'') < C(S). At
+        // the finest level gamma = 1, and the test is d < C(S) - C(S')
+        VSPINT d     = (Pheavy ? Pcost : Qcost) - problem->u ;
+        VSPINT gamma = problem->graph->max_vtx_cost ;
+        apply = (d + gamma - 1 < original_sep_cost - Ccost) ;
+    }
+    else apply = 0 ;
+
+    if(apply)
+    {
+        // Move each vertex of R to its new side. P joins X (side 0), Q joins Y
+        // (side 1), C goes to the separator. Vertices outside of R keep their
+        // sides
         for(v = 0 ; v < sizeR ; v++)
         {
-            w = Rdense[v] ;
-            for(k = 0 ; k < 2 ; k++)
-            {
-                z    = states[k]->point->int_part ;
-                want = (PCQ[v] == k) ;
-                if(z[w] == want) continue ;
+            moved |= Move_To_Side(Rdense[v], PCQ[v], X, Y, problem) ;
+        }
 
-                moved = 1 ;
-                z[w] = want ;
-                Az_pm_col_of_A
-                (states[k]->Az->int_part, w, want ? PLUS : MINUS, problem) ;
-                states[k]->weight += want ? c[w] : -c[w] ;
-            }
+        if(Pheavy || Qheavy)
+        {
+            Drop_Random_Into_Separator(Pheavy ? 0 : 1, X, Y, problem) ;
+            moved = 1 ;
         }
     }
 
@@ -1129,7 +1199,8 @@ void Max_Flow_Refine_1_Cut
 (
     State   *X,
     State   *Y,
-    Problem *problem
+    Problem *problem,
+    Options *options
 )
 {
     VSPINT numA, vF, i, v, cost_p, cost_q ;
@@ -1194,10 +1265,11 @@ void Max_Flow_Refine_1_Cut
             if(sides[1][v]) cost_q -= c[v] ;
         }
 
-        // Read off the partition from the cut, and apply it if it improves
-        // the separator
+        // Read off the partition from the cut, and apply it (or its repair, if
+        // it is infeasible) if it improves the separator
         moved = Apply_Smallest_Q_Cut
-        (Qhat, vF, Adense, c, cost_p, cost_q, X, Y, problem) ;
+        (Qhat, vF, Adense, c, cost_p, cost_q, X, Y, problem,
+         options->max_flow_repair) ;
 
         // Clean up for the next pass: reset Asparse to all EMPTY, as Get_R
         // assumes

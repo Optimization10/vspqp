@@ -495,6 +495,11 @@ void set_default_options(Options *options)
     options->FM_sides = FM_TWO_SIDED ;
 
     /*------------------------------------------------------------------------*/
+    /* Max Flow Refinement Options                                            */
+    /*------------------------------------------------------------------------*/
+    options->max_flow_repair = true ;
+
+    /*------------------------------------------------------------------------*/
     /* Mountain Climbing Options                                              */
     /*------------------------------------------------------------------------*/
     options->tol_LP_opt_checker = 1E-10 ;
@@ -632,6 +637,10 @@ void Print_Options(const Options *opts, const char *path)
     /* FM Options */
     fprintf(f, "  FM_Limit                       = %lld\n", PRI(opts->FM_Limit));
     fprintf(f, "  FM_sides                       = %s\n",   FM_sides_to_str(opts->FM_sides)) ;
+
+    /* Max flow refinement */
+    fprintf(f, "Max flow refinement\n") ;
+    fprintf(f, "  max_flow_repair                = %s\n",   opts->max_flow_repair ? "true" : "false");
 
     /* Mountain Climbing Options */
     fprintf(f, "Mountain climbing\n") ;
