@@ -505,7 +505,11 @@ int main(int argc, char** argv)
     options->branch_permute_once = false ;  // true: random order on the
                                             // first level only
 
-
+    /* Coarsening */
+    // Default node cutoff: 32    Default density cutoff: 0.5
+    options->branch_node_cutoff = 2000 ;
+    options->density_cutoff     = 0.5 ;
+    options->bisection_basis_factor = 30 ;
     Print_Options(options, "output/opts.txt") ;
     /*** I/O ******************************************************************/
     /* 1. Set column title for results.csv */

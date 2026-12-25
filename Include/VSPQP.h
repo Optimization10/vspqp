@@ -156,6 +156,11 @@ typedef struct Options_struct
 
     int bisection_ngp ;
 
+    // Accuracy of the eigenvector that starts the bisection at the coarsest
+    // level: # Lanczos iterations = bisection_basis_factor * floor(log2(n)).
+    // Graphs with n <= 16 get an exact dense solve instead.
+    VSPFLOAT bisection_basis_factor ;
+
     /* ====================================================================== */
     // FMsubspace options   
     /* ====================================================================== */

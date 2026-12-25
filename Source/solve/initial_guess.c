@@ -375,6 +375,7 @@ static void set_bisection_initial_guess
     vs_default (Parm) ;
     Parm->initial_project = options->initial_project ;
     Parm->ngp             = options->bisection_ngp ;
+    Parm->basis_factor    = options->bisection_basis_factor ;
 
     // vertex cover of bipartite graph
     Parm->cover_type      = options->cover_type ;
