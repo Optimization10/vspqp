@@ -5,7 +5,8 @@
 typedef enum
 {
     LINEAR,
-    QUADRATIC
+    QUADRATIC,
+    EXPONENTIAL
 } Interpolation ;
 
 void Graph_Simple_Match

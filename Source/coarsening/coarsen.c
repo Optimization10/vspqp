@@ -534,6 +534,8 @@ Problem *Problem_Coarsen
 //     u_l = floor(ratio_l * n_original)
 // ratio_l is u_ratio_finest at level 0. With tighten_u it moves toward
 // ratio_coarsest at the coarsest level, otherwise it stays u_ratio_finest.
+// Levels 0..u_relax_level are never tightened. EXPONENTIAL starts from that
+// level: each level above it about halves the distance to ratio_coarsest.
 void Set_Upper_Bounds
 (
     Problem      *problem,
@@ -545,13 +547,14 @@ void Set_Upper_Bounds
     VSPINT   L       = problem->coarsest_level_num ;
     VSPFLOAT ratio_0 = opts->u_ratio_finest ;
     VSPFLOAT ratio_L = ratio_coarsest ;
+    VSPINT   k       = opts->u_relax_level ;
 
     for(Problem *P = problem ; P != NULL ; P = P->parent_problem)
     {
         VSPINT   l       = P->level ;
         VSPFLOAT ratio_l = ratio_0 ;
 
-        if(opts->tighten_u && l > 0)
+        if(opts->tighten_u && l > k)
         {
             switch(interpolation)
             {
@@ -563,6 +566,15 @@ void Set_Upper_Bounds
                     ratio_l = (ratio_0 - ratio_L) / (L * L) * (l - L) * (l - L)
                             + ratio_L ;
                     break ;
+
+                case EXPONENTIAL:
+                {
+                    // 1 at level k, 0 at level L
+                    VSPFLOAT e = pow(0.5, L - k) ;
+                    VSPFLOAT t = (pow(0.5, l - k) - e) / (1 - e) ;
+                    ratio_l = ratio_L + (ratio_0 - ratio_L) * t ;
+                    break ;
+                }
             }
         }
 

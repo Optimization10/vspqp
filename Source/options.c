@@ -479,6 +479,7 @@ void set_default_options(Options *options)
     options->tighten_u        = true ;
     options->u_ratio_finest   = 0.6 ;
     options->u_ratio_coarsest = 0.5 ;
+    options->u_relax_level    = 0 ;
     options->ub_based_on_bisection = false ;
 
     /*------------------------------------------------------------------------*/
@@ -559,6 +560,8 @@ void set_default_options(Options *options)
     options->branch_full_solves   = 0 ;
     options->branch_permute_once  = false ;
     options->rematch_ratio        = 0.9 ;
+    options->tight_branch_ratio   = 0.4 ;
+    options->tight_branch_relax   = 2 ;
 
     return ;
 }
@@ -696,6 +699,8 @@ void Print_Options(const Options *opts, const char *path)
     fprintf(f, "  branch_full_solves             = %lld\n", PRI(opts->branch_full_solves)) ;
     fprintf(f, "  branch_permute_once            = %s\n",   opts->branch_permute_once ? "true" : "false") ;
     fprintf(f, "  rematch_ratio                  = %f\n",   opts->rematch_ratio) ;
+    fprintf(f, "  tight_branch_ratio             = %f\n",   opts->tight_branch_ratio) ;
+    fprintf(f, "  tight_branch_relax             = %lld\n", PRI(opts->tight_branch_relax)) ;
 
     fclose(f);
 }
