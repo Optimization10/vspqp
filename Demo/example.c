@@ -507,9 +507,9 @@ int main(int argc, char** argv)
 
     /* Coarsening */
     // Default node cutoff: 32    Default density cutoff: 0.5
-    options->branch_node_cutoff = 2000 ;
+    // options->branch_node_cutoff = 2000000 ;
     options->density_cutoff     = 0.5 ;
-    options->bisection_basis_factor = 30 ;
+    options->bisection_basis_factor = 10 ;
     Print_Options(options, "output/opts.txt") ;
     /*** I/O ******************************************************************/
     /* 1. Set column title for results.csv */
