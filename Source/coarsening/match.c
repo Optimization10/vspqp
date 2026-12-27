@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "core.h"
 #include "coarsen_internal.h"
 #include "data_structures.h"
@@ -447,7 +448,9 @@ void Graph_Simple_Match
     Matching        *M,
     VSPINT         lvl,
     Options   *options,
-    const VSPINT *perm  // Order in which to visit the vertices. NULL: 0..n-1
+    const VSPINT *perm, // Order in which to visit the vertices. NULL: 0..n-1
+    bool        middle  // Visit n-1..0 instead (if perm is NULL), and break ties
+                        // by the neighbor closest to the middle of the list
 )
 {
     SET_FUNCTION_COUNTER ;
@@ -485,7 +488,7 @@ void Graph_Simple_Match
 
     for (ii = 0; ii < n; ii++)
     {
-        i = (perm == NULL) ? ii : perm[ii] ;
+        i = (perm != NULL) ? perm[ii] : (middle ? n - 1 - ii : ii) ;
         if(Is_Matched(i, matching)) continue ;
     
         if(Is_Singleton(i, Ap))
@@ -506,6 +509,7 @@ void Graph_Simple_Match
         j_ew = EMPTY ;
         cj   = EMPTY ;
         end  = Ap[i+1] ;
+        long long dist, j_dist = 0 ; // 2 * distance to the middle of the list
 
         for (p = Ap[i] ; p < end ; p++)
         {
@@ -513,11 +517,14 @@ void Graph_Simple_Match
             if(Is_Matched(k, matching)) continue ;
 
             k_ew = Ae_is_one ? 1 : Ae[p] ;
-            if ( k_ew > j_ew || (k_ew == j_ew && c[k] > cj) )
+            dist = middle ? llabs(2LL * p - (Ap[i] + end - 1LL)) : 0 ;
+            if ( k_ew > j_ew || (k_ew == j_ew && c[k] > cj)
+                 || (middle && k_ew == j_ew && c[k] == cj && dist < j_dist) )
             {
-                j    = k ;
-                j_ew = k_ew ;
-                cj   = c[k] ;
+                j      = k ;
+                j_ew   = k_ew ;
+                cj     = c[k] ;
+                j_dist = dist ;
             }
         }
 

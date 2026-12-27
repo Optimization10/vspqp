@@ -141,6 +141,7 @@ static Problem *Coarsen
     bool      *bottom      // Output
 )
 {
+    bool     middle = false ; // Matching rule. See Graph_Simple_Match
     VSPINT   l, n ;
     VSPLONG  nz ;
     Problem *coarse_P ;
@@ -167,7 +168,8 @@ static Problem *Coarsen
         if(random) Random_Order(perm, P->graph->n, rng) ;
         Graph_Simple_Match
         (
-            P->graph, P->matching, P->level, opts, random ? perm : NULL
+            P->graph, P->matching, P->level, opts, random ? perm : NULL,
+            middle
         ) ;
         if(random)
         {
@@ -176,6 +178,33 @@ static Problem *Coarsen
 
         // Coarsen P
         coarse_P = Problem_Coarsen(P, opts) ;
+
+        // If the first coarse graph kept almost all the edges, match again with
+        // the other rule. If that gives a sparser graph, keep it, and use that
+        // rule on the rest of the shared levels too.
+        if(rng == NULL && P->level == 0 && opts->rematch_ratio > 0
+           && coarse_P->graph->nz > opts->rematch_ratio * P->graph->nz)
+        {
+            Matching *first = P->matching ;
+            P->matching = Matching_Construct(P->graph->n) ;
+            Graph_Simple_Match(P->graph, P->matching, 0, opts, NULL, true) ;
+            Problem *other = Problem_Coarsen(P, opts) ;
+
+            middle = (other->graph->nz < 0.9 * coarse_P->graph->nz) ;
+            if(middle)
+            {
+                Matching_Destroy(first) ;
+                Destroy_Problem(coarse_P) ;
+                coarse_P = other ;
+            }
+            else
+            {
+                Matching_Destroy(P->matching) ;
+                Destroy_Problem(other) ;
+                P->matching      = first ;
+                P->child_problem = coarse_P ;
+            }
+        }
 
         if(coarse_P->graph->singletons_cost >= lo)
         {

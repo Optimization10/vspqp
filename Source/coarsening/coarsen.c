@@ -757,7 +757,8 @@ Problem *Problem_Recursive_Coarsen
             P->matching,
             P->level,
             opts,
-            NULL
+            NULL,
+            false
         ) ;
 
         // Coarsen P

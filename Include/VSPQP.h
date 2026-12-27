@@ -233,6 +233,11 @@ typedef struct Options_struct
     // branch gets a new random order.
     bool branch_permute_once ;
 
+    // If the first coarse graph has more than rematch_ratio of the finest
+    // graph's edges, match again with another rule and keep the sparser of the
+    // two graphs. 0 turns this off.
+    VSPFLOAT rematch_ratio ;
+
 } Options ;
 
 

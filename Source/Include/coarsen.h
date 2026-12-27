@@ -14,7 +14,8 @@ void Graph_Simple_Match
     Matching        *M,
     VSPINT         lvl,
     Options   *options,
-    const VSPINT *perm  // Order in which to visit the vertices. NULL: 0..n-1
+    const VSPINT *perm, // Order in which to visit the vertices. NULL: 0..n-1
+    bool        middle  // Visit n-1..0, prefer the middle of the list in ties
 ) ;
 
 void Graph_Sort_Cols(Graph *G) ;
