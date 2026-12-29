@@ -267,7 +267,7 @@ static void Solve_Level_Cheap
 
     TIMER_START(T_TOTAL) ;
     Round_Down_Fractions(X, Y, problem) ;
-    Greedy_Flips(X, Y, problem, 9, (problem->level <= 2), false) ;
+    Greedy_Flips(X, Y, problem, 9, false, false) ;
     Round_Down_Fractions(X, Y, problem) ;
     FM_Metis
     (
@@ -346,11 +346,11 @@ static void Solve_Branched_Hierarchy
     State    *Y_best      = NULL ;
     uint64_t  seeds       = (uint64_t) options->branch_seed ;
 
-    // Branch 1 uses these options: a tight upper bound at its coarse levels
+    // Branches 1 and 3 use these options: a tight upper bound at their coarse
+    // levels
     Options tight_options = *options ;
     tight_options.tighten_u        = true ;
     tight_options.u_ratio_coarsest = options->tight_branch_ratio ;
-    tight_options.u_relax_level    = root->level + options->tight_branch_relax ;
 
     // For printing: the best branch, and its coarsest level, vertices, edges
     char      label[64] ;
@@ -363,8 +363,16 @@ static void Solve_Branched_Hierarchy
         uint64_t     rng          = Rng_Next(&seeds) ;
         bool         cheap        = (b >= options->branch_full_solves) ;
         Level_Solver branch_solve = cheap ? Solve_Level_Cheap : Solve_Level ;
-        bool         tight        = (b == 1 && options->tight_branch_ratio > 0) ;
+        bool         tight        = (   options->tight_branch_ratio > 0
+                                     && (b == 1 || b == 3)) ;
         Options     *branch_opts  = tight ? &tight_options : options ;
+
+        // Branch 3 relaxes its bound one level later than branch 1
+        if(tight)
+        {
+            VSPINT relax = options->tight_branch_relax - (b == 3) ;
+            tight_options.u_relax_level = root->level + MAX(0, relax) ;
+        }
 
         // Coarsen the root from scratch
         Reset_Matching(root->matching, n_root) ;

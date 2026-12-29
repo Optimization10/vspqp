@@ -504,6 +504,9 @@ int main(int argc, char** argv)
     options->branch_seed         = seed ;  // the seed sets the branches' orders
     options->branch_permute_once = false ;  // true: random order on the
                                             // first level only
+    options->tight_branch_ratio  = 0.4  ;  // starting upper bound ratio on the
+                                            // two tight branches (default 0.4)
+    options->hub_treshold = 0.3 ;
 
     /* Coarsening */
     // Default node cutoff: 32    Default density cutoff: 0.5

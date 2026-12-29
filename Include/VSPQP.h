@@ -241,10 +241,12 @@ typedef struct Options_struct
     // two graphs. 0 turns this off.
     VSPFLOAT rematch_ratio ;
 
-    // Branch 1 solves its coarse levels with a tighter upper bound. The ratio
-    // is tight_branch_ratio at its coarsest level and rises exponentially to
-    // u_ratio_finest, tight_branch_relax levels before the branches are
-    // compared, since the solves need a few levels to use the extra room.
+    // Branches 1 and 3 solve their coarse levels with a tighter upper bound.
+    // The ratio is tight_branch_ratio at the coarsest level and rises
+    // exponentially to u_ratio_finest. Branch 1 reaches it tight_branch_relax
+    // levels before the branches are compared, since the solves need a few
+    // levels to use the extra room. Branch 3 reaches it one level later, which
+    // helps graphs whose coarse solutions leave one shore almost empty.
     // tight_branch_ratio = 0 turns this off.
     VSPFLOAT tight_branch_ratio ;
     VSPINT   tight_branch_relax ;

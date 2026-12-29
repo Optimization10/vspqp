@@ -132,7 +132,7 @@ static void Gamma_Reduction_Loop
 
         mountain_climbing(Xc, Yc, problem, options, gamma_org, true);
         Round_Down_Fractions(Xc, Yc, problem) ;
-        Greedy_Flips(Xc, Yc, problem, 9, (problem->level <= 2), false);
+        Greedy_Flips(Xc, Yc, problem, 9, false, false);
 
         VSPINT np;
         if (problem->level >= problem->coarsest_level_num / 2) np = 3;
@@ -198,7 +198,7 @@ void Optimize
     /* ====================================================================== */
     Round_Down_Fractions(X, Y, problem) ;
     if(l == 0) Max_Flow_Refine_1_Cut(X, Y, problem, options) ; // max flow refinement, finest level only
-    Greedy_Flips(X, Y, problem, 9, (problem->level <= 2), false);
+    Greedy_Flips(X, Y, problem, 9, false, false);
 
     /* ====================================================================== */
     // FM METIS
@@ -226,7 +226,7 @@ void Optimize
     // Greedy flips
     /* ====================================================================== */
     Round_Down_Fractions(X, Y, problem) ;
-    Greedy_Flips(X, Y, problem, 5, true, true);
+    Greedy_Flips(X, Y, problem, 5, false, true);
 
     CLEANUP:
 
