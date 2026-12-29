@@ -90,6 +90,9 @@ typedef struct Options_struct
     bool     tighten_u ;
     VSPFLOAT u_ratio_finest ;
     VSPFLOAT u_ratio_coarsest ;
+    VSPINT   u_relax_level ;    /* Set by VSP_Solve_2 for its tight branch.
+                                   With tighten_u, levels 0..u_relax_level use
+                                   u_ratio_finest                             */
     bool     ub_based_on_bisection ;
 
     /* FM Options */
@@ -232,6 +235,21 @@ typedef struct Options_struct
     // and its coarser levels in index order. If false, every level of a
     // branch gets a new random order.
     bool branch_permute_once ;
+
+    // If the first coarse graph has more than rematch_ratio of the finest
+    // graph's edges, match again with another rule and keep the sparser of the
+    // two graphs. 0 turns this off.
+    VSPFLOAT rematch_ratio ;
+
+    // Branches 1 and 3 solve their coarse levels with a tighter upper bound.
+    // The ratio is tight_branch_ratio at the coarsest level and rises
+    // exponentially to u_ratio_finest. Branch 1 reaches it tight_branch_relax
+    // levels before the branches are compared, since the solves need a few
+    // levels to use the extra room. Branch 3 reaches it one level later, which
+    // helps graphs whose coarse solutions leave one shore almost empty.
+    // tight_branch_ratio = 0 turns this off.
+    VSPFLOAT tight_branch_ratio ;
+    VSPINT   tight_branch_relax ;
 
 } Options ;
 

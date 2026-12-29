@@ -229,6 +229,10 @@ Problem* Construct_Problem
 
 void Destroy_Problem(Problem* problem) ;
 
+Matching *Matching_Construct(VSPINT n) ;
+
+void Matching_Destroy(Matching *matching) ;
+
 
 
 Graph *Construct_Graph

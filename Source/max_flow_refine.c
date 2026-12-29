@@ -17,7 +17,7 @@
 // 2) C(S) > MF_MAX_SEP_FACTOR * sqrt(n): the region A has a degree budget of
 //    256 sqrt(n), and S alone takes up a large part of it, so A is barely
 //    larger than S and the max flow can only make small local changes
-#define MF_MIN_SEP        3
+#define MF_MIN_SEP        8
 #define MF_MAX_SEP_FACTOR 10.0
 
 #define INF_CAPACITY (gamma + 1)

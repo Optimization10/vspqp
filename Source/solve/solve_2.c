@@ -141,6 +141,7 @@ static Problem *Coarsen
     bool      *bottom      // Output
 )
 {
+    bool     middle = false ; // Matching rule. See Graph_Simple_Match
     VSPINT   l, n ;
     VSPLONG  nz ;
     Problem *coarse_P ;
@@ -167,7 +168,8 @@ static Problem *Coarsen
         if(random) Random_Order(perm, P->graph->n, rng) ;
         Graph_Simple_Match
         (
-            P->graph, P->matching, P->level, opts, random ? perm : NULL
+            P->graph, P->matching, P->level, opts, random ? perm : NULL,
+            middle
         ) ;
         if(random)
         {
@@ -176,6 +178,33 @@ static Problem *Coarsen
 
         // Coarsen P
         coarse_P = Problem_Coarsen(P, opts) ;
+
+        // If the first coarse graph kept almost all the edges, match again with
+        // the other rule. If that gives a sparser graph, keep it, and use that
+        // rule on the rest of the shared levels too.
+        if(rng == NULL && P->level == 0 && opts->rematch_ratio > 0
+           && coarse_P->graph->nz > opts->rematch_ratio * P->graph->nz)
+        {
+            Matching *first = P->matching ;
+            P->matching = Matching_Construct(P->graph->n) ;
+            Graph_Simple_Match(P->graph, P->matching, 0, opts, NULL, true) ;
+            Problem *other = Problem_Coarsen(P, opts) ;
+
+            middle = (other->graph->nz < 0.9 * coarse_P->graph->nz) ;
+            if(middle)
+            {
+                Matching_Destroy(first) ;
+                Destroy_Problem(coarse_P) ;
+                coarse_P = other ;
+            }
+            else
+            {
+                Matching_Destroy(P->matching) ;
+                Destroy_Problem(other) ;
+                P->matching      = first ;
+                P->child_problem = coarse_P ;
+            }
+        }
 
         if(coarse_P->graph->singletons_cost >= lo)
         {
@@ -238,7 +267,7 @@ static void Solve_Level_Cheap
 
     TIMER_START(T_TOTAL) ;
     Round_Down_Fractions(X, Y, problem) ;
-    Greedy_Flips(X, Y, problem, 9, (problem->level <= 2), false) ;
+    Greedy_Flips(X, Y, problem, 9, false, false) ;
     Round_Down_Fractions(X, Y, problem) ;
     FM_Metis
     (
@@ -247,6 +276,16 @@ static void Solve_Level_Cheap
     ) ;
     TIMER_STOP(T_TOTAL) ;
     Timer_Flush(problem->level) ;
+}
+
+// Print the level, vertices, and edges of a coarsest problem
+static void Print_Coarsest(const char *label, Problem *P)
+{
+    printf
+    (
+        "%s: coarsest level %lld, n = %lld, edges = %lld\n", label,
+        PRI(P->level), PRI(P->graph->n), PRI(P->graph->nz / 2)
+    ) ;
 }
 
 static void Solve_Branched_Hierarchy
@@ -280,6 +319,8 @@ static void Solve_Branched_Hierarchy
     // to branch from. Solve the single hierarchy as VSP_Solve does.
     if(bottom)
     {
+        // printf("%s\n", G_Current_Problem_Name) ;
+        // Print_Coarsest("  No branches", root) ;
         Set_Upper_Bounds(root, options, options->u_ratio_coarsest, QUADRATIC) ;
         global = Solve_Coarsest
         (
@@ -305,30 +346,61 @@ static void Solve_Branched_Hierarchy
     State    *Y_best      = NULL ;
     uint64_t  seeds       = (uint64_t) options->branch_seed ;
 
+    // Branches 1 and 3 use these options: a tight upper bound at their coarse
+    // levels
+    Options tight_options = *options ;
+    tight_options.tighten_u        = true ;
+    tight_options.u_ratio_coarsest = options->tight_branch_ratio ;
+
+    // For printing: the best branch, and its coarsest level, vertices, edges
+    char      label[64] ;
+    VSPINT    b_best = 0, level_best = 0, n_best = 0 ;
+    VSPLONG   edges_best = 0 ;
+
+    // printf("%s\n", G_Current_Problem_Name) ;
     for(VSPINT b = 0 ; b < branches ; b++)
     {
         uint64_t     rng          = Rng_Next(&seeds) ;
         bool         cheap        = (b >= options->branch_full_solves) ;
         Level_Solver branch_solve = cheap ? Solve_Level_Cheap : Solve_Level ;
+        bool         tight        = (   options->tight_branch_ratio > 0
+                                     && (b == 1 || b == 3)) ;
+        Options     *branch_opts  = tight ? &tight_options : options ;
+
+        // Branch 3 relaxes its bound one level later than branch 1
+        if(tight)
+        {
+            VSPINT relax = options->tight_branch_relax - (b == 3) ;
+            tight_options.u_relax_level = root->level + MAX(0, relax) ;
+        }
 
         // Coarsen the root from scratch
         Reset_Matching(root->matching, n_root) ;
         coarsest = Coarsen
         (
-            root, options, EMPTY, (b == 0) ? NULL : &rng,
+            root, branch_opts, EMPTY, (b == 0) ? NULL : &rng,
             N0, u0, &sol_sings, &n_sings, &bottom
         ) ;
+        // snprintf(label, sizeof(label), "  Branch %lld", PRI(b)) ;
+        // Print_Coarsest(label, coarsest) ;
+
+        // The branch's problems are destroyed before it's compared to the best
+        VSPINT  level_b = coarsest->level ;
+        VSPINT  n_b     = coarsest->graph->n ;
+        VSPLONG edges_b = coarsest->graph->nz / 2 ;
+
         Set_Upper_Bounds
         (
-            coarsest, options, options->u_ratio_coarsest, QUADRATIC
+            coarsest, branch_opts, branch_opts->u_ratio_coarsest,
+            tight ? EXPONENTIAL : QUADRATIC
         ) ;
 
         // Solve the branch and refine it up to the root
         global = Solve_Coarsest
         (
-            coarsest, options, sol_sings, n_sings, branch_solve, &X, &Y
+            coarsest, branch_opts, sol_sings, n_sings, branch_solve, &X, &Y
         ) ;
-        Solve_Up(coarsest, root, global, options, branch_solve, &X, &Y) ;
+        Solve_Up(coarsest, root, global, branch_opts, branch_solve, &X, &Y) ;
         free(sol_sings) ;
 
         Destroy_All_Problems(root->child_problem) ;
@@ -350,6 +422,10 @@ static void Solve_Branched_Hierarchy
             obj_best    = obj ;
             global_best = global ;
             cheap_best  = cheap ;
+            b_best      = b ;
+            level_best  = level_b ;
+            n_best      = n_b ;
+            edges_best  = edges_b ;
 
             // Coarsening sets the depth, and Set_Upper_Bounds the bounds, of
             // the shared levels for this branch. Save them.
@@ -368,6 +444,13 @@ static void Solve_Branched_Hierarchy
         // An empty separator can't be beaten
         if(lteq(total, obj_best)) break ;
     }
+
+    // printf
+    // (
+    //     "  Solution from branch %lld: coarsest level %lld, n = %lld, "
+    //     "edges = %lld\n",
+    //     PRI(b_best), PRI(level_best), PRI(n_best), PRI(edges_best)
+    // ) ;
 
     // Restore the shared levels to how the best branch left them
     for(P = root ; P != NULL ; P = P->parent_problem)

@@ -36,7 +36,7 @@ void Multi_Start_Flips
         Ystar = Clone_State(Y);
 
         Round_Down_Fractions(Xstar, Ystar, problem) ;
-        Greedy_Flips(Xstar, Ystar, problem, numPassesInFlips, true, true);
+        Greedy_Flips(Xstar, Ystar, problem, numPassesInFlips, false, true);
 
         objStar = compute_obj(Xstar, Ystar, problem, (VSPFLOAT) gamma) ;
 

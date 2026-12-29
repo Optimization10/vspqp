@@ -405,7 +405,11 @@ static void set_bisection_initial_guess
         u_ratio_coarsest = MAX(wgts[0], wgts[1]) / (VSPFLOAT) problem->n_original ;
         u_ratio_coarsest = MAX(u_ratio_coarsest, options->u_ratio_coarsest) ;
 
-        Set_Upper_Bounds(problem, options, u_ratio_coarsest, QUADRATIC) ;
+        Set_Upper_Bounds
+        (
+            problem, options, u_ratio_coarsest,
+            (options->u_relax_level > 0) ? EXPONENTIAL : QUADRATIC
+        ) ;
     }
 
     // Convert partition to states
